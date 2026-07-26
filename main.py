@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 from typing import NamedTuple
 
@@ -125,35 +126,59 @@ from typing import NamedTuple
 #                 print(s.id)
 
 
-class Chunk(NamedTuple):
-    stream_id: str
-    start_ts: int
-    end_ts: int
+# class Chunk(NamedTuple):
+#     stream_id: str
+#     start_ts: int
+#     end_ts: int
 
-    def has_overlap(self, start_ts: int, end_ts: int) -> bool:
-        return self.start_ts <= end_ts and self.end_ts >= start_ts
+#     def has_overlap(self, start_ts: int, end_ts: int) -> bool:
+#         return self.start_ts <= end_ts and self.end_ts >= start_ts
 
 
-chunks: list[Chunk] = []
-query = 0
+# chunks: list[Chunk] = []
+# query = 0
+
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n").strip()
+#     if not line:
+#         continue
+#     if line.startswith("CHUNK"):
+#         _, stream_id, start_ts, end_ts = line.split(maxsplit=3)
+#         chunks.append(Chunk(stream_id, int(start_ts), int(end_ts)))
+#     elif line.startswith("QUERY"):
+#         _, start_ts, end_ts = line.split(maxsplit=2)
+#         start_ts = int(start_ts)
+#         end_ts = int(end_ts)
+#         ans = []
+#         for chunk in chunks:
+#             if chunk.has_overlap(start_ts, end_ts):
+#                 ans.append(chunk.stream_id)
+#         if ans:
+#             print(f"{query}: {' '.join(ans)}")
+#         else:
+#             print(f"{query}:")
+#         query += 1
+
+logs = []
 
 for raw in sys.stdin:
     line = raw.rstrip("\n").strip()
     if not line:
         continue
-    if line.startswith("CHUNK"):
-        _, stream_id, start_ts, end_ts = line.split(maxsplit=3)
-        chunks.append(Chunk(stream_id, int(start_ts), int(end_ts)))
-    elif line.startswith("QUERY"):
-        _, start_ts, end_ts = line.split(maxsplit=2)
-        start_ts = int(start_ts)
-        end_ts = int(end_ts)
-        ans = []
-        for chunk in chunks:
-            if chunk.has_overlap(start_ts, end_ts):
-                ans.append(chunk.stream_id)
-        if ans:
-            print(f"{query}: {' '.join(ans)}")
-        else:
-            print(f"{query}:")
-        query += 1
+    if line.startswith("LINE"):
+        logs.append(line.split(maxsplit=1)[1])
+    elif line.startswith("FILTER"):
+        _, op, filter_str = line.split(maxsplit=2)
+        for log in logs:
+            if op == "CONTAINS":
+                if filter_str in log:
+                    print(log)
+            elif op == "EXCLUDES":
+                if filter_str not in log:
+                    print(log)
+            elif op == "MATCHES":
+                if re.fullmatch(filter_str, log):
+                    print(log)
+            elif op == "NOMATCH":
+                if not re.fullmatch(filter_str, log):
+                    print(log)
