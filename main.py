@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import sys
+from typing import NamedTuple
+
 # import re
 # import sys
 # pattern = r"^(\S+)\s([A-Z]+)\s(.*)$"
@@ -88,33 +91,69 @@ from __future__ import annotations
 # for c in sorted(logs.values(), key=lambda x: x.start_ts):
 #     if c.count > 0:
 #         print(c)
-import sys
-from dataclasses import dataclass
+#
+#
+# import sys
+# from dataclasses import dataclass
 
 
-@dataclass
-class Stream:
-    id: str
-    labels: dict[str, str]
+# @dataclass
+# class Stream:
+#     id: str
+#     labels: dict[str, str]
 
-    def contains(self, query_labels):
-        return query_labels.items() <= self.labels.items()
+#     def contains(self, query_labels):
+#         return query_labels.items() <= self.labels.items()
 
 
-streams = []
+# streams = []
+
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n").strip()
+#     if not line:
+#         continue
+
+#     if line.startswith("STREAM"):
+#         _, id, keyvals = line.split(maxsplit=2)
+#         labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
+#         streams.append(Stream(id, labels))
+#     elif line.startswith("QUERY"):
+#         _, keyvals = line.split(maxsplit=1)
+#         labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
+#         for s in streams:
+#             if s.contains(labels):
+#                 print(s.id)
+
+
+class Chunk(NamedTuple):
+    stream_id: str
+    start_ts: int
+    end_ts: int
+
+    def has_overlap(self, start_ts: int, end_ts: int) -> bool:
+        return self.start_ts <= end_ts and self.end_ts >= start_ts
+
+
+chunks: list[Chunk] = []
+query = 0
 
 for raw in sys.stdin:
     line = raw.rstrip("\n").strip()
     if not line:
         continue
-
-    if line.startswith("STREAM"):
-        _, id, keyvals = line.split(maxsplit=2)
-        labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
-        streams.append(Stream(id, labels))
+    if line.startswith("CHUNK"):
+        _, stream_id, start_ts, end_ts = line.split(maxsplit=3)
+        chunks.append(Chunk(stream_id, int(start_ts), int(end_ts)))
     elif line.startswith("QUERY"):
-        _, keyvals = line.split(maxsplit=1)
-        labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
-        for s in streams:
-            if s.contains(labels):
-                print(s.id)
+        _, start_ts, end_ts = line.split(maxsplit=2)
+        start_ts = int(start_ts)
+        end_ts = int(end_ts)
+        ans = []
+        for chunk in chunks:
+            if chunk.has_overlap(start_ts, end_ts):
+                ans.append(chunk.stream_id)
+        if ans:
+            print(f"{query}: {' '.join(ans)}")
+        else:
+            print(f"{query}:")
+        query += 1
