@@ -185,15 +185,30 @@ from typing import NamedTuple
 #                 if not re.fullmatch(filter_str, log):
 #                     print(log)
 
-counts = Counter()
+# counts = Counter()
 
+
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n").strip()
+#     if not line:
+#         continue
+#     ts_ms = int(line)
+#     minute_unix = floor(ts_ms / 60000) * 60
+#     counts[minute_unix] += 1
+# for minute_unix in sorted(counts.keys()):
+#     print(f"{minute_unix} {counts[minute_unix]}")
+
+_, now_ts = input().split(maxsplit=1)
+now_ts = int(now_ts)
+_, rule_str = input().split(maxsplit=1)
+rules = {x: int(y) for pair in rule_str.split(",") for x, y in [pair.split("=")]}
 
 for raw in sys.stdin:
     line = raw.rstrip("\n").strip()
     if not line:
         continue
-    ts_ms = int(line)
-    minute_unix = floor(ts_ms / 60000) * 60
-    counts[minute_unix] += 1
-for minute_unix in sorted(counts.keys()):
-    print(f"{minute_unix} {counts[minute_unix]}")
+    ts, level, msg = line.split(maxsplit=2)
+    ts = int(ts)
+    if level in rules:
+        if now_ts - rules[level] * 86400000 < ts:
+            print(line)
