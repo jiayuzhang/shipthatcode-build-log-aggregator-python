@@ -234,9 +234,9 @@ for raw in sys.stdin:
         new_state = "OK"
         pending_since_ms = 0
     else:
-        if ts_ms - pending_since_ms >= sustain_ms:
+        if state == "PENDING" and ts_ms - pending_since_ms >= sustain_ms:
             new_state = "FIRING"
-            pending_since_ms = ts_ms
+            pending_since_ms = 0
         elif state == "OK":
             new_state = "PENDING"
             pending_since_ms = ts_ms
