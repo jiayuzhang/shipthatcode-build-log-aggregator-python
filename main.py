@@ -198,17 +198,49 @@ from typing import NamedTuple
 # for minute_unix in sorted(counts.keys()):
 #     print(f"{minute_unix} {counts[minute_unix]}")
 
-_, now_ts = input().split(maxsplit=1)
-now_ts = int(now_ts)
-_, rule_str = input().split(maxsplit=1)
-rules = {x: int(y) for pair in rule_str.split(",") for x, y in [pair.split("=")]}
+# _, now_ts = input().split(maxsplit=1)
+# now_ts = int(now_ts)
+# _, rule_str = input().split(maxsplit=1)
+# rules = {x: int(y) for pair in rule_str.split(",") for x, y in [pair.split("=")]}
+
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n").strip()
+#     if not line:
+#         continue
+#     ts, level, msg = line.split(maxsplit=2)
+#     ts = int(ts)
+#     if level in rules:
+#         if now_ts - rules[level] * 86400000 < ts:
+#             print(line)
+
+_, threshold = input().split(maxsplit=1)
+threshold = int(threshold)
+_, sustain_ms = input().split(maxsplit=1)
+sustain_ms = int(sustain_ms)
+
+state = "OK"
+pending_since_ms = 0
 
 for raw in sys.stdin:
     line = raw.rstrip("\n").strip()
     if not line:
         continue
-    ts, level, msg = line.split(maxsplit=2)
-    ts = int(ts)
-    if level in rules:
-        if now_ts - rules[level] * 86400000 < ts:
-            print(line)
+    ts_ms, value = line.split(maxsplit=1)
+    ts_ms = int(ts_ms)
+    value = int(value)
+
+    new_state = state
+    if value <= threshold:
+        new_state = "OK"
+        pending_since_ms = 0
+    else:
+        if ts_ms - pending_since_ms >= sustain_ms:
+            new_state = "FIRING"
+            pending_since_ms = ts_ms
+        elif state == "OK":
+            new_state = "PENDING"
+            pending_since_ms = ts_ms
+
+    if new_state != state:
+        print(f"{ts_ms} {new_state}")
+        state = new_state
