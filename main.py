@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 import sys
+from collections import Counter
+from math import floor
 from typing import NamedTuple
 
 # import re
@@ -159,26 +161,39 @@ from typing import NamedTuple
 #             print(f"{query}:")
 #         query += 1
 
-logs = []
+# logs = []
+
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n").strip()
+#     if not line:
+#         continue
+#     if line.startswith("LINE"):
+#         logs.append(line.split(maxsplit=1)[1])
+#     elif line.startswith("FILTER"):
+#         _, op, filter_str = line.split(maxsplit=2)
+#         for log in logs:
+#             if op == "CONTAINS":
+#                 if filter_str in log:
+#                     print(log)
+#             elif op == "EXCLUDES":
+#                 if filter_str not in log:
+#                     print(log)
+#             elif op == "MATCHES":
+#                 if re.fullmatch(filter_str, log):
+#                     print(log)
+#             elif op == "NOMATCH":
+#                 if not re.fullmatch(filter_str, log):
+#                     print(log)
+
+counts = Counter()
+
 
 for raw in sys.stdin:
     line = raw.rstrip("\n").strip()
     if not line:
         continue
-    if line.startswith("LINE"):
-        logs.append(line.split(maxsplit=1)[1])
-    elif line.startswith("FILTER"):
-        _, op, filter_str = line.split(maxsplit=2)
-        for log in logs:
-            if op == "CONTAINS":
-                if filter_str in log:
-                    print(log)
-            elif op == "EXCLUDES":
-                if filter_str not in log:
-                    print(log)
-            elif op == "MATCHES":
-                if re.fullmatch(filter_str, log):
-                    print(log)
-            elif op == "NOMATCH":
-                if not re.fullmatch(filter_str, log):
-                    print(log)
+    ts_ms = int(line)
+    minute_unix = floor(ts_ms / 60000) * 60
+    counts[minute_unix] += 1
+for minute_unix in sorted(counts.keys()):
+    print(f"{minute_unix} {counts[minute_unix]}")
