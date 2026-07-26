@@ -1,0 +1,3 @@
+STREAM x a=1,b=2,c=3
+STREAM y a=1,b=9,c=3
+QUERY a=1,c=3

@@ -1,0 +1,5 @@
+LINE hello world
+LINE error: db down
+LINE health check ok
+LINE timeout occurred
+FILTER CONTAINS error

@@ -1,0 +1,4 @@
+STREAM s1 service=api,env=prod
+STREAM s2 service=auth,env=prod
+STREAM s3 service=api,env=dev
+QUERY service=api,env=prod

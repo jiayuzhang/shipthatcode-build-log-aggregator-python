@@ -1,0 +1,3 @@
+service=api,env=prod
+env=prod,service=api
+service=auth,env=prod

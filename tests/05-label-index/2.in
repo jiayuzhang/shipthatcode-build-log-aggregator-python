@@ -1,0 +1,4 @@
+STREAM a x=1
+STREAM b x=1
+STREAM c x=2
+QUERY x=1

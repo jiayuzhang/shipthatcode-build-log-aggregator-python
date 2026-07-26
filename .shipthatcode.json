@@ -1,0 +1,50 @@
+{
+  "course": "build-log-aggregator",
+  "language": "python",
+  "language_id": 71,
+  "entrypoint": "main.py",
+  "version": 1,
+  "content_hash": "5bd294723587ec63",
+  "lessons": [
+    {
+      "slug": "log-pipelines",
+      "tests_hash": "fd96601f1eff"
+    },
+    {
+      "slug": "labels",
+      "tests_hash": "276aa50d7b55"
+    },
+    {
+      "slug": "tailing",
+      "tests_hash": "952587033093"
+    },
+    {
+      "slug": "chunks",
+      "tests_hash": "fef259512626"
+    },
+    {
+      "slug": "label-index",
+      "tests_hash": "56eec4711b4d"
+    },
+    {
+      "slug": "time-index",
+      "tests_hash": "2883ef7ee40f"
+    },
+    {
+      "slug": "logql",
+      "tests_hash": "26caeb092c98"
+    },
+    {
+      "slug": "aggregations",
+      "tests_hash": "c149a59d29f9"
+    },
+    {
+      "slug": "retention",
+      "tests_hash": "5c198a539170"
+    },
+    {
+      "slug": "alerting",
+      "tests_hash": "d3f5697806d3"
+    }
+  ]
+}

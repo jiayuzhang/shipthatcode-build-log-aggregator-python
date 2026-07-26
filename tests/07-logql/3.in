@@ -1,0 +1,4 @@
+LINE user_id=123
+LINE no digits here
+LINE user_id=456
+FILTER MATCHES user_id=\d+

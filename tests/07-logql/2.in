@@ -1,0 +1,4 @@
+LINE a
+LINE b
+LINE ab
+FILTER EXCLUDES a
