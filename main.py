@@ -1,8 +1,8 @@
+from __future__ import annotations
+
 # import re
 # import sys
-
 # pattern = r"^(\S+)\s([A-Z]+)\s(.*)$"
-
 # for raw in sys.stdin:
 #     line = raw.rstrip("\n").strip()
 #     if not line:
@@ -14,10 +14,7 @@
 #         level = match.group(2)
 #         msg = match.group(3)
 #         print(f"ts={timestamp} level={level} msg={msg}")
-
-
 # import sys, hashlib
-
 # for raw in sys.stdin:
 #     line = raw.rstrip("\n").strip()
 #     if not line:
@@ -26,97 +23,98 @@
 #     # commas, SHA-256 hash the joined string, and print the first 16 hex
 #     # characters of the digest.
 #     tokens = line.split(",")
-
 #     def sort_by_label(s):
 #         return s.split("=")[0]
-
 #     tokens.sort(key=sort_by_label)
 #     joined = ",".join(tokens)
 #     digest = hashlib.sha256(joined.encode()).hexdigest()
 #     print(digest[:16])
-
-
 # import sys
 # from collections import namedtuple
-
 # LogEntry = namedtuple("LogEntry", ["timestamp", "message"])
-
 # batch = []
 # BATCH_SIZE = 5
-
-
 # def print_batch():
 #     if batch:
 #         print(f"BATCH {len(batch)} {batch[0].timestamp}-{batch[-1].timestamp}")
-
-
 # for raw in sys.stdin:
 #     line = raw.rstrip("\n")
 #     if not line:
 #         continue
-
 #     tokens = line.split()
 #     entry = LogEntry(int(tokens[0]), " ".join(tokens[1:]))
-
 #     if len(batch) == BATCH_SIZE:
 #         print_batch()
 #         batch.clear()
 #     if batch and entry.timestamp - batch[0].timestamp > 1000:
 #         print_batch()
 #         batch.clear()
-
 #     batch.append(entry)
-
 # print_batch()
-
-
+# import sys
+# from dataclasses import dataclass
+# @dataclass
+# class Chunk:
+#     stream_id: str
+#     count: int = 0
+#     start_ts: int = 0
+#     end_ts: int = 0
+#     def add(self, log_entry_ts):
+#         if self.count == 0:
+#             self.start_ts = log_entry_ts
+#         self.count += 1
+#         self.end_ts = log_entry_ts
+#     def clear(self):
+#         self.count = self.start_ts = self.end_ts = 0
+#     def __str__(self) -> str:
+#         return f"{self.stream_id} {self.start_ts} {self.end_ts} {self.count}"
+# CHUNK_SIZE = 1000
+# logs = {}
+# for raw in sys.stdin:
+#     line = raw.rstrip("\n")
+#     if not line:
+#         continue
+#     stream_id, ts_ms, message = line.split(maxsplit=2)
+#     ts_ms = int(ts_ms)
+#     if stream_id in logs:
+#         chunk = logs[stream_id]
+#         if chunk.count == CHUNK_SIZE or ts_ms - chunk.start_ts > 60000:
+#             print(chunk)
+#             chunk.clear()
+#     else:
+#         chunk = Chunk(stream_id)
+#         logs[stream_id] = chunk
+#     chunk.add(ts_ms)
+# for c in sorted(logs.values(), key=lambda x: x.start_ts):
+#     if c.count > 0:
+#         print(c)
 import sys
 from dataclasses import dataclass
-from tracemalloc import start
 
 
 @dataclass
-class Chunk:
-    stream_id: str
-    count: int = 0
-    start_ts: int = 0
-    end_ts: int = 0
+class Stream:
+    id: str
+    labels: dict[str, str]
 
-    def add(self, log_entry_ts):
-        if self.count == 0:
-            self.start_ts = log_entry_ts
-        self.count += 1
-        self.end_ts = log_entry_ts
-
-    def clear(self):
-        self.count = self.start_ts = self.end_ts = 0
-
-    def __str__(self) -> str:
-        return f"{self.stream_id} {self.start_ts} {self.end_ts} {self.count}"
+    def contains(self, query_labels):
+        return query_labels.items() <= self.labels.items()
 
 
-CHUNK_SIZE = 1000
-
-logs = {}
+streams = []
 
 for raw in sys.stdin:
-    line = raw.rstrip("\n")
+    line = raw.rstrip("\n").strip()
     if not line:
         continue
 
-    stream_id, ts_ms, message = line.split(maxsplit=2)
-    ts_ms = int(ts_ms)
-
-    if stream_id in logs:
-        chunk = logs[stream_id]
-        if chunk.count == CHUNK_SIZE or ts_ms - chunk.start_ts > 60000:
-            print(chunk)
-            chunk.clear()
-    else:
-        chunk = Chunk(stream_id)
-        logs[stream_id] = chunk
-    chunk.add(ts_ms)
-
-for c in sorted(logs.values(), key=lambda x: x.start_ts):
-    if c.count > 0:
-        print(c)
+    if line.startswith("STREAM"):
+        _, id, keyvals = line.split(maxsplit=2)
+        labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
+        streams.append(Stream(id, labels))
+    elif line.startswith("QUERY"):
+        _, keyvals = line.split(maxsplit=1)
+        labels = {k: v for pair in keyvals.split(",") for k, v in [pair.split("=")]}
+        for s in streams:
+            if s.contains(labels):
+                print(s.id)
